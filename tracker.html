@@ -1,0 +1,1023 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Kishore's Tracker</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap');
+
+  :root {
+    --bg: #0f1117;
+    --surface: #1a1d27;
+    --surface2: #22263a;
+    --border: #2e3350;
+    --accent: #5c6ef8;
+    --accent2: #a78bfa;
+    --green: #34d399;
+    --red: #f87171;
+    --yellow: #fbbf24;
+    --text: #e2e8f0;
+    --muted: #64748b;
+    --mono: 'JetBrains Mono', monospace;
+    --sans: 'Inter', sans-serif;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--sans);
+    min-height: 100vh;
+    font-size: 14px;
+  }
+
+  /* HEADER */
+  .header {
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    padding: 16px 24px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+  }
+  .header-left h1 {
+    font-size: 16px;
+    font-weight: 600;
+    letter-spacing: 0.02em;
+  }
+  .header-left span {
+    font-size: 12px;
+    color: var(--muted);
+    font-family: var(--mono);
+  }
+  .clock {
+    font-family: var(--mono);
+    font-size: 13px;
+    color: var(--accent2);
+    text-align: right;
+  }
+  .clock .date-str { color: var(--muted); font-size: 11px; margin-top: 2px; }
+
+  /* NAV */
+  .nav {
+    display: flex;
+    gap: 4px;
+    padding: 12px 24px;
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    overflow-x: auto;
+  }
+  .nav button {
+    background: none;
+    border: 1px solid transparent;
+    color: var(--muted);
+    font-family: var(--sans);
+    font-size: 13px;
+    padding: 6px 14px;
+    border-radius: 6px;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: all 0.15s;
+  }
+  .nav button:hover { color: var(--text); border-color: var(--border); }
+  .nav button.active {
+    background: var(--accent);
+    color: #fff;
+    border-color: var(--accent);
+  }
+
+  /* LAYOUT */
+  .main { max-width: 860px; margin: 0 auto; padding: 24px 20px; }
+  .section { display: none; }
+  .section.active { display: block; }
+
+  /* CARDS */
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 20px;
+    margin-bottom: 16px;
+  }
+  .card-title {
+    font-size: 12px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--muted);
+    margin-bottom: 14px;
+  }
+
+  /* INPUTS */
+  input[type="text"], textarea, select {
+    width: 100%;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    color: var(--text);
+    font-family: var(--sans);
+    font-size: 13px;
+    padding: 8px 12px;
+    outline: none;
+    transition: border-color 0.15s;
+  }
+  input[type="text"]:focus, textarea:focus, select:focus {
+    border-color: var(--accent);
+  }
+  textarea { resize: vertical; min-height: 80px; }
+  select option { background: var(--surface2); }
+
+  /* BUTTONS */
+  .btn {
+    padding: 8px 16px;
+    border-radius: 6px;
+    border: none;
+    font-family: var(--sans);
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: opacity 0.15s;
+  }
+  .btn:hover { opacity: 0.85; }
+  .btn-primary { background: var(--accent); color: #fff; }
+  .btn-ghost { background: var(--surface2); color: var(--text); border: 1px solid var(--border); }
+  .btn-danger { background: transparent; color: var(--red); border: 1px solid var(--red); font-size: 11px; padding: 4px 8px; }
+  .btn-sm { padding: 5px 10px; font-size: 12px; }
+
+  /* FORM ROWS */
+  .row { display: flex; gap: 10px; align-items: flex-start; margin-bottom: 10px; }
+  .row input, .row select { flex: 1; }
+
+  /* PRIORITY BADGES */
+  .badge {
+    display: inline-block;
+    font-size: 10px;
+    font-weight: 600;
+    padding: 2px 8px;
+    border-radius: 4px;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+  }
+  .badge-high { background: rgba(248,113,113,0.15); color: var(--red); }
+  .badge-medium { background: rgba(251,191,36,0.15); color: var(--yellow); }
+  .badge-low { background: rgba(52,211,153,0.15); color: var(--green); }
+
+  /* GOAL CATEGORIES */
+  .badge-zoho { background: rgba(92,110,248,0.15); color: var(--accent); }
+  .badge-music { background: rgba(167,139,250,0.15); color: var(--accent2); }
+  .badge-fitness { background: rgba(52,211,153,0.15); color: var(--green); }
+  .badge-other { background: rgba(100,116,139,0.15); color: var(--muted); }
+
+  /* TODO LIST */
+  .todo-item {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    padding: 10px 12px;
+    background: var(--surface2);
+    border-radius: 6px;
+    margin-bottom: 8px;
+    border-left: 3px solid transparent;
+  }
+  .todo-item.high { border-left-color: var(--red); }
+  .todo-item.medium { border-left-color: var(--yellow); }
+  .todo-item.low { border-left-color: var(--green); }
+  .todo-item.done { opacity: 0.45; }
+  .todo-item.done .todo-text { text-decoration: line-through; }
+  .todo-text { flex: 1; font-size: 13px; line-height: 1.4; }
+  .todo-meta { font-size: 11px; color: var(--muted); margin-top: 3px; }
+  .todo-actions { display: flex; gap: 6px; align-items: center; }
+  input[type="checkbox"] { accent-color: var(--accent); width: 15px; height: 15px; flex-shrink: 0; margin-top: 1px; cursor: pointer; }
+
+  /* ACTIVITY LOG */
+  .activity-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 9px 12px;
+    background: var(--surface2);
+    border-radius: 6px;
+    margin-bottom: 8px;
+  }
+  .activity-dot {
+    width: 8px; height: 8px;
+    border-radius: 50%;
+    background: var(--accent);
+    flex-shrink: 0;
+  }
+  .activity-text { flex: 1; font-size: 13px; }
+  .activity-time { font-family: var(--mono); font-size: 11px; color: var(--muted); }
+
+  /* HABIT STREAKS */
+  .habit-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 10px 14px;
+    background: var(--surface2);
+    border-radius: 6px;
+    margin-bottom: 8px;
+  }
+  .habit-name { font-size: 13px; flex: 1; }
+  .streak-count {
+    font-family: var(--mono);
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--yellow);
+    margin: 0 14px;
+  }
+  .streak-count span { font-size: 10px; color: var(--muted); font-family: var(--sans); }
+  .habit-check { display: flex; gap: 8px; align-items: center; }
+
+  /* WEEK GRID */
+  .week-grid {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    gap: 6px;
+    margin-bottom: 12px;
+  }
+  .day-cell {
+    aspect-ratio: 1;
+    border-radius: 5px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 10px;
+    font-weight: 600;
+    background: var(--surface2);
+    color: var(--muted);
+    cursor: pointer;
+    border: 1px solid transparent;
+    transition: all 0.15s;
+  }
+  .day-cell.done { background: rgba(92,110,248,0.25); color: var(--accent); border-color: var(--accent); }
+  .day-cell.today { border-color: var(--accent2); }
+
+  /* MONTH GOALS */
+  .goal-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 12px;
+    background: var(--surface2);
+    border-radius: 6px;
+    margin-bottom: 8px;
+  }
+  .goal-text { flex: 1; font-size: 13px; }
+  .goal-done { text-decoration: line-through; opacity: 0.5; }
+  .goal-deadline { font-family: var(--mono); font-size: 11px; color: var(--muted); }
+
+  /* MONTHLY STATS */
+  .stats-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 12px;
+    margin-bottom: 16px;
+  }
+  .stat-box {
+    background: var(--surface2);
+    border-radius: 8px;
+    padding: 14px;
+    text-align: center;
+  }
+  .stat-num {
+    font-family: var(--mono);
+    font-size: 28px;
+    font-weight: 500;
+    color: var(--accent);
+  }
+  .stat-label { font-size: 11px; color: var(--muted); margin-top: 4px; }
+
+  /* REFLECTION */
+  .reflection-block { margin-top: 10px; }
+  .reflection-label { font-size: 12px; color: var(--muted); margin-bottom: 6px; }
+
+  /* SECTION HEADER */
+  .section-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 16px;
+  }
+  .section-header h2 { font-size: 18px; font-weight: 600; }
+  .section-header .sub { font-size: 12px; color: var(--muted); font-family: var(--mono); margin-top: 2px; }
+
+  /* DIVIDER */
+  .divider { border: none; border-top: 1px solid var(--border); margin: 16px 0; }
+
+  /* EMPTY STATE */
+  .empty { text-align: center; color: var(--muted); padding: 24px; font-size: 13px; }
+
+  /* WEEKLY REVIEW */
+  .review-prompt {
+    background: rgba(92,110,248,0.08);
+    border: 1px solid rgba(92,110,248,0.25);
+    border-radius: 8px;
+    padding: 14px;
+    font-size: 13px;
+    color: var(--accent2);
+    margin-bottom: 14px;
+  }
+
+  /* TOAST */
+  .toast {
+    position: fixed;
+    bottom: 24px;
+    right: 24px;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 10px 16px;
+    font-size: 13px;
+    opacity: 0;
+    transform: translateY(10px);
+    transition: all 0.25s;
+    z-index: 999;
+    pointer-events: none;
+  }
+  .toast.show { opacity: 1; transform: translateY(0); }
+
+  /* SCROLLBAR */
+  ::-webkit-scrollbar { width: 6px; }
+  ::-webkit-scrollbar-track { background: var(--bg); }
+  ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="header-left">
+    <h1>Kishore's Tracker</h1>
+    <span id="week-label">Week —</span>
+  </div>
+  <div class="clock">
+    <div id="clock-time">--:--:--</div>
+    <div class="date-str" id="clock-date">--</div>
+  </div>
+</div>
+
+<nav class="nav">
+  <button class="active" onclick="showSection('daily')">Daily</button>
+  <button onclick="showSection('habits')">Habits</button>
+  <button onclick="showSection('todo')">To-Do</button>
+  <button onclick="showSection('weekly')">Weekly</button>
+  <button onclick="showSection('goals')">Month Goals</button>
+  <button onclick="showSection('monthly')">Monthly View</button>
+</nav>
+
+<div class="main">
+
+  <!-- ======= DAILY ======= -->
+  <div id="section-daily" class="section active">
+    <div class="section-header">
+      <div>
+        <h2>Today</h2>
+        <div class="sub" id="daily-date-sub">—</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Log Activity</div>
+      <div class="row">
+        <input type="text" id="activity-input" placeholder="What did you do? (e.g. studied DSA, practised guitar)" />
+        <select id="activity-goal" style="max-width:140px;">
+          <option value="zoho">Zoho Prep</option>
+          <option value="music">Music</option>
+          <option value="fitness">Fitness</option>
+          <option value="other">Other</option>
+        </select>
+        <button class="btn btn-primary btn-sm" onclick="addActivity()">Add</button>
+      </div>
+      <div id="activity-list"></div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">End-of-Day Reflection</div>
+      <div class="reflection-block">
+        <div class="reflection-label">What went well today?</div>
+        <textarea id="reflect-good" placeholder="Write here..."></textarea>
+      </div>
+      <div class="reflection-block" style="margin-top:10px;">
+        <div class="reflection-label">What didn't go well / what to fix?</div>
+        <textarea id="reflect-bad" placeholder="Write here..."></textarea>
+      </div>
+      <div style="margin-top:12px; display:flex; gap:10px;">
+        <button class="btn btn-primary" onclick="saveReflection()">Save Reflection</button>
+        <button class="btn btn-ghost" onclick="loadReflection()">Load Today's</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ======= HABITS ======= -->
+  <div id="section-habits" class="section">
+    <div class="section-header">
+      <div><h2>Habits</h2><div class="sub">Track streaks daily</div></div>
+      <button class="btn btn-primary btn-sm" onclick="showAddHabit()">+ New Habit</button>
+    </div>
+
+    <div class="card" id="add-habit-card" style="display:none;">
+      <div class="card-title">Add Habit</div>
+      <div class="row">
+        <input type="text" id="habit-name-input" placeholder="Habit name (e.g. Workout, Practise Carnatic)" />
+        <button class="btn btn-primary btn-sm" onclick="addHabit()">Add</button>
+        <button class="btn btn-ghost btn-sm" onclick="hideAddHabit()">Cancel</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Today's Check-in — <span id="habit-date-label" style="color:var(--accent2);font-family:var(--mono);font-size:11px;"></span></div>
+      <div id="habit-list"><div class="empty">No habits yet. Add one above.</div></div>
+    </div>
+  </div>
+
+  <!-- ======= TO-DO ======= -->
+  <div id="section-todo" class="section">
+    <div class="section-header">
+      <div><h2>To-Do</h2><div class="sub">Priority-based task list</div></div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Add Task</div>
+      <div class="row">
+        <input type="text" id="todo-input" placeholder="Task description" />
+        <select id="todo-priority" style="max-width:110px;">
+          <option value="high">High</option>
+          <option value="medium" selected>Medium</option>
+          <option value="low">Low</option>
+        </select>
+        <select id="todo-goal-link" style="max-width:130px;">
+          <option value="zoho">Zoho Prep</option>
+          <option value="music">Music</option>
+          <option value="fitness">Fitness</option>
+          <option value="other">Other</option>
+        </select>
+        <button class="btn btn-primary btn-sm" onclick="addTodo()">Add</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">High Priority</div>
+      <div id="todo-high"><div class="empty">Nothing here.</div></div>
+    </div>
+    <div class="card">
+      <div class="card-title">Medium Priority</div>
+      <div id="todo-medium"><div class="empty">Nothing here.</div></div>
+    </div>
+    <div class="card">
+      <div class="card-title">Low Priority</div>
+      <div id="todo-low"><div class="empty">Nothing here.</div></div>
+    </div>
+  </div>
+
+  <!-- ======= WEEKLY ======= -->
+  <div id="section-weekly" class="section">
+    <div class="section-header">
+      <div><h2>This Week</h2><div class="sub" id="weekly-range-label">—</div></div>
+    </div>
+
+    <div class="review-prompt">
+      💡 Weekly check-in: Are your tasks this week moving you toward your month-end goals?
+    </div>
+
+    <div class="card">
+      <div class="card-title">Add Weekly Task</div>
+      <div class="row">
+        <input type="text" id="weekly-task-input" placeholder="Task for this week" />
+        <select id="weekly-goal-link" style="max-width:130px;">
+          <option value="zoho">Zoho Prep</option>
+          <option value="music">Music</option>
+          <option value="fitness">Fitness</option>
+          <option value="other">Other</option>
+        </select>
+        <button class="btn btn-primary btn-sm" onclick="addWeeklyTask()">Add</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">This Week's Tasks</div>
+      <div id="weekly-task-list"><div class="empty">No tasks added this week.</div></div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Weekly Review</div>
+      <textarea id="weekly-review-text" placeholder="How was this week? What to carry forward next week?" style="min-height:100px;"></textarea>
+      <div style="margin-top:10px;">
+        <button class="btn btn-primary" onclick="saveWeeklyReview()">Save Review</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ======= MONTH GOALS ======= -->
+  <div id="section-goals" class="section">
+    <div class="section-header">
+      <div><h2>Month Goals</h2><div class="sub" id="goals-month-label">—</div></div>
+    </div>
+
+    <div class="card">
+      <div style="font-size:12px; color:var(--muted); margin-bottom:14px;">Set 3–5 goals to finish before the month ends. Check them off when done.</div>
+      <div class="row">
+        <input type="text" id="goal-input" placeholder="e.g. Complete FreeCodeCamp cert" />
+        <input type="text" id="goal-deadline" placeholder="Deadline (e.g. Jun 25)" style="max-width:130px;" />
+        <select id="goal-category" style="max-width:120px;">
+          <option value="zoho">Zoho Prep</option>
+          <option value="music">Music</option>
+          <option value="fitness">Fitness</option>
+          <option value="other">Other</option>
+        </select>
+        <button class="btn btn-primary btn-sm" onclick="addGoal()">Add</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Goals for <span id="goals-month-title">—</span></div>
+      <div id="goal-list"><div class="empty">No goals set yet. Add up to 5.</div></div>
+    </div>
+  </div>
+
+  <!-- ======= MONTHLY VIEW ======= -->
+  <div id="section-monthly" class="section">
+    <div class="section-header">
+      <div><h2>Monthly View</h2><div class="sub" id="monthly-month-label">—</div></div>
+      <button class="btn btn-ghost btn-sm" onclick="buildMonthlyView()">Refresh</button>
+    </div>
+
+    <div class="stats-grid">
+      <div class="stat-box">
+        <div class="stat-num" id="stat-activities">0</div>
+        <div class="stat-label">Activities Logged</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-num" id="stat-todos">0</div>
+        <div class="stat-label">Tasks Completed</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-num" id="stat-goals">0</div>
+        <div class="stat-label">Goals Done</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Activity Breakdown by Category</div>
+      <div id="monthly-breakdown"><div class="empty">Log activities to see breakdown.</div></div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Month Goals Status</div>
+      <div id="monthly-goals-status"><div class="empty">No goals for this month.</div></div>
+    </div>
+  </div>
+
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ===================== CLOCK =====================
+function updateClock() {
+  const now = new Date();
+  const days = ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
+  const months = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+  const fullMonths = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+
+  const h = String(now.getHours()).padStart(2,'0');
+  const m = String(now.getMinutes()).padStart(2,'0');
+  const s = String(now.getSeconds()).padStart(2,'0');
+  document.getElementById('clock-time').textContent = `${h}:${m}:${s}`;
+
+  const dateStr = `${days[now.getDay()]}, ${now.getDate()} ${months[now.getMonth()]} ${now.getFullYear()}`;
+  document.getElementById('clock-date').textContent = dateStr;
+  document.getElementById('daily-date-sub').textContent = dateStr;
+  document.getElementById('habit-date-label').textContent = dateStr;
+
+  // Week label
+  const weekStart = getWeekStart(now);
+  const weekEnd = new Date(weekStart); weekEnd.setDate(weekEnd.getDate() + 6);
+  const wl = `Week of ${weekStart.getDate()} ${months[weekStart.getMonth()]} – ${weekEnd.getDate()} ${months[weekEnd.getMonth()]}`;
+  document.getElementById('week-label').textContent = wl;
+  document.getElementById('weekly-range-label').textContent = wl;
+
+  const monthLabel = `${fullMonths[now.getMonth()]} ${now.getFullYear()}`;
+  document.getElementById('goals-month-label').textContent = monthLabel;
+  document.getElementById('goals-month-title').textContent = monthLabel;
+  document.getElementById('monthly-month-label').textContent = monthLabel;
+}
+setInterval(updateClock, 1000);
+updateClock();
+
+function getWeekStart(d) {
+  const day = d.getDay();
+  const diff = d.getDate() - day + (day === 0 ? -6 : 1);
+  const mon = new Date(d);
+  mon.setDate(diff);
+  mon.setHours(0,0,0,0);
+  return mon;
+}
+
+function todayKey() {
+  const n = new Date();
+  return `${n.getFullYear()}-${String(n.getMonth()+1).padStart(2,'0')}-${String(n.getDate()).padStart(2,'0')}`;
+}
+
+function weekKey() {
+  const ws = getWeekStart(new Date());
+  return `week-${ws.getFullYear()}-${String(ws.getMonth()+1).padStart(2,'0')}-${String(ws.getDate()).padStart(2,'0')}`;
+}
+
+function monthKey() {
+  const n = new Date();
+  return `${n.getFullYear()}-${String(n.getMonth()+1).padStart(2,'0')}`;
+}
+
+// ===================== NAV =====================
+function showSection(name) {
+  document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+  document.querySelectorAll('.nav button').forEach(b => b.classList.remove('active'));
+  document.getElementById('section-' + name).classList.add('active');
+  event.target.classList.add('active');
+  if(name === 'habits') renderHabits();
+  if(name === 'todo') renderTodos();
+  if(name === 'weekly') renderWeeklyTasks();
+  if(name === 'goals') renderGoals();
+  if(name === 'monthly') buildMonthlyView();
+  if(name === 'daily') renderActivities();
+}
+
+// ===================== TOAST =====================
+function toast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2200);
+}
+
+// ===================== STORAGE HELPERS =====================
+function load(key, def) {
+  try { return JSON.parse(localStorage.getItem(key)) ?? def; } catch { return def; }
+}
+function save(key, val) { localStorage.setItem(key, JSON.stringify(val)); }
+
+// ===================== DAILY ACTIVITIES =====================
+function addActivity() {
+  const inp = document.getElementById('activity-input');
+  const cat = document.getElementById('activity-goal').value;
+  const text = inp.value.trim();
+  if(!text) return;
+
+  const key = 'activities-' + todayKey();
+  const list = load(key, []);
+  const now = new Date();
+  list.push({ text, cat, time: `${String(now.getHours()).padStart(2,'0')}:${String(now.getMinutes()).padStart(2,'0')}` });
+  save(key, list);
+  inp.value = '';
+  renderActivities();
+  toast('Activity logged');
+}
+
+function renderActivities() {
+  const key = 'activities-' + todayKey();
+  const list = load(key, []);
+  const el = document.getElementById('activity-list');
+  if(!list.length) { el.innerHTML = '<div class="empty">No activities logged today.</div>'; return; }
+  el.innerHTML = list.map((a,i) => `
+    <div class="activity-item">
+      <div class="activity-dot" style="background:${catColor(a.cat)}"></div>
+      <div class="activity-text">${escHtml(a.text)} <span class="badge badge-${a.cat}" style="margin-left:6px;">${a.cat}</span></div>
+      <div class="activity-time">${a.time}</div>
+      <button class="btn btn-danger" onclick="deleteActivity(${i})">✕</button>
+    </div>`).join('');
+}
+
+function deleteActivity(i) {
+  const key = 'activities-' + todayKey();
+  const list = load(key, []);
+  list.splice(i,1);
+  save(key, list);
+  renderActivities();
+}
+
+function catColor(cat) {
+  return { zoho:'#5c6ef8', music:'#a78bfa', fitness:'#34d399', other:'#64748b' }[cat] || '#5c6ef8';
+}
+
+// ===================== REFLECTION =====================
+function saveReflection() {
+  const good = document.getElementById('reflect-good').value.trim();
+  const bad = document.getElementById('reflect-bad').value.trim();
+  save('reflect-' + todayKey(), { good, bad });
+  toast('Reflection saved');
+}
+
+function loadReflection() {
+  const data = load('reflect-' + todayKey(), null);
+  if(!data) { toast('No reflection saved for today'); return; }
+  document.getElementById('reflect-good').value = data.good || '';
+  document.getElementById('reflect-bad').value = data.bad || '';
+}
+
+// ===================== HABITS =====================
+function showAddHabit() { document.getElementById('add-habit-card').style.display = 'block'; }
+function hideAddHabit() { document.getElementById('add-habit-card').style.display = 'none'; }
+
+function addHabit() {
+  const inp = document.getElementById('habit-name-input');
+  const name = inp.value.trim();
+  if(!name) return;
+  const habits = load('habits', []);
+  habits.push({ name, streak: 0, lastDone: null, createdOn: todayKey() });
+  save('habits', habits);
+  inp.value = '';
+  hideAddHabit();
+  renderHabits();
+  toast('Habit added');
+}
+
+function toggleHabit(i) {
+  const habits = load('habits', []);
+  const today = todayKey();
+  const h = habits[i];
+  const checkedToday = load('habit-check-' + today, {});
+
+  if(checkedToday[i]) {
+    checkedToday[i] = false;
+    // decrement streak
+    if(h.streak > 0) h.streak--;
+    h.lastDone = null;
+  } else {
+    checkedToday[i] = true;
+    // increment streak if not already done today
+    if(h.lastDone !== today) {
+      h.streak++;
+      h.lastDone = today;
+    }
+  }
+  save('habit-check-' + today, checkedToday);
+  save('habits', habits);
+  renderHabits();
+}
+
+function deleteHabit(i) {
+  if(!confirm('Delete this habit? Streak will be lost.')) return;
+  const habits = load('habits', []);
+  habits.splice(i,1);
+  save('habits', habits);
+  renderHabits();
+}
+
+function renderHabits() {
+  const habits = load('habits', []);
+  const today = todayKey();
+  const checkedToday = load('habit-check-' + today, {});
+  const el = document.getElementById('habit-list');
+  if(!habits.length) { el.innerHTML = '<div class="empty">No habits yet.</div>'; return; }
+  el.innerHTML = habits.map((h,i) => `
+    <div class="habit-item">
+      <div class="habit-name">${escHtml(h.name)}</div>
+      <div class="streak-count">${h.streak} <span>day streak</span></div>
+      <div class="habit-check">
+        <input type="checkbox" ${checkedToday[i] ? 'checked' : ''} onchange="toggleHabit(${i})" title="Mark done today">
+        <button class="btn btn-danger" onclick="deleteHabit(${i})">✕</button>
+      </div>
+    </div>`).join('');
+}
+
+// ===================== TO-DO =====================
+function addTodo() {
+  const inp = document.getElementById('todo-input');
+  const priority = document.getElementById('todo-priority').value;
+  const goal = document.getElementById('todo-goal-link').value;
+  const text = inp.value.trim();
+  if(!text) return;
+
+  const todos = load('todos', []);
+  todos.push({ text, priority, goal, done: false, created: todayKey() });
+  save('todos', todos);
+  inp.value = '';
+  renderTodos();
+  toast('Task added');
+}
+
+function toggleTodo(i) {
+  const todos = load('todos', []);
+  todos[i].done = !todos[i].done;
+  save('todos', todos);
+  renderTodos();
+}
+
+function deleteTodo(i) {
+  const todos = load('todos', []);
+  todos.splice(i,1);
+  save('todos', todos);
+  renderTodos();
+}
+
+function renderTodos() {
+  const todos = load('todos', []);
+  ['high','medium','low'].forEach(p => {
+    const el = document.getElementById('todo-' + p);
+    const filtered = todos.filter(t => t.priority === p);
+    if(!filtered.length) { el.innerHTML = '<div class="empty">Nothing here.</div>'; return; }
+    el.innerHTML = filtered.map((t) => {
+      const i = todos.indexOf(t);
+      return `<div class="todo-item ${t.priority} ${t.done ? 'done' : ''}">
+        <input type="checkbox" ${t.done ? 'checked' : ''} onchange="toggleTodo(${i})">
+        <div>
+          <div class="todo-text">${escHtml(t.text)}</div>
+          <div class="todo-meta"><span class="badge badge-${t.goal}">${t.goal}</span> · Added ${t.created}</div>
+        </div>
+        <div class="todo-actions">
+          <button class="btn btn-danger" onclick="deleteTodo(${i})">✕</button>
+        </div>
+      </div>`;
+    }).join('');
+  });
+}
+
+// ===================== WEEKLY TASKS =====================
+function addWeeklyTask() {
+  const inp = document.getElementById('weekly-task-input');
+  const goal = document.getElementById('weekly-goal-link').value;
+  const text = inp.value.trim();
+  if(!text) return;
+
+  const key = weekKey();
+  const data = load(key, { tasks: [], review: '' });
+  data.tasks.push({ text, goal, done: false });
+  save(key, data);
+  inp.value = '';
+  renderWeeklyTasks();
+  toast('Weekly task added');
+}
+
+function toggleWeeklyTask(i) {
+  const key = weekKey();
+  const data = load(key, { tasks: [], review: '' });
+  data.tasks[i].done = !data.tasks[i].done;
+  save(key, data);
+  renderWeeklyTasks();
+}
+
+function deleteWeeklyTask(i) {
+  const key = weekKey();
+  const data = load(key, { tasks: [], review: '' });
+  data.tasks.splice(i,1);
+  save(key, data);
+  renderWeeklyTasks();
+}
+
+function saveWeeklyReview() {
+  const key = weekKey();
+  const data = load(key, { tasks: [], review: '' });
+  data.review = document.getElementById('weekly-review-text').value;
+  save(key, data);
+  toast('Weekly review saved');
+}
+
+function renderWeeklyTasks() {
+  const key = weekKey();
+  const data = load(key, { tasks: [], review: '' });
+  const el = document.getElementById('weekly-task-list');
+  if(!data.tasks.length) { el.innerHTML = '<div class="empty">No tasks this week.</div>'; return; }
+  el.innerHTML = data.tasks.map((t,i) => `
+    <div class="todo-item ${t.done ? 'done' : ''}" style="border-left:3px solid ${catColor(t.goal)}">
+      <input type="checkbox" ${t.done ? 'checked' : ''} onchange="toggleWeeklyTask(${i})">
+      <div>
+        <div class="todo-text">${escHtml(t.text)}</div>
+        <div class="todo-meta"><span class="badge badge-${t.goal}">${t.goal}</span></div>
+      </div>
+      <button class="btn btn-danger" onclick="deleteWeeklyTask(${i})">✕</button>
+    </div>`).join('');
+  document.getElementById('weekly-review-text').value = data.review || '';
+}
+
+// ===================== MONTH GOALS =====================
+function addGoal() {
+  const inp = document.getElementById('goal-input');
+  const deadline = document.getElementById('goal-deadline').value.trim();
+  const cat = document.getElementById('goal-category').value;
+  const text = inp.value.trim();
+  if(!text) return;
+
+  const key = 'goals-' + monthKey();
+  const goals = load(key, []);
+  if(goals.length >= 5) { toast('Max 5 goals per month'); return; }
+  goals.push({ text, deadline, cat, done: false });
+  save(key, goals);
+  inp.value = '';
+  document.getElementById('goal-deadline').value = '';
+  renderGoals();
+  toast('Goal added');
+}
+
+function toggleGoal(i) {
+  const key = 'goals-' + monthKey();
+  const goals = load(key, []);
+  goals[i].done = !goals[i].done;
+  save(key, goals);
+  renderGoals();
+}
+
+function deleteGoal(i) {
+  const key = 'goals-' + monthKey();
+  const goals = load(key, []);
+  goals.splice(i,1);
+  save(key, goals);
+  renderGoals();
+}
+
+function renderGoals() {
+  const key = 'goals-' + monthKey();
+  const goals = load(key, []);
+  const el = document.getElementById('goal-list');
+  if(!goals.length) { el.innerHTML = '<div class="empty">No goals set yet. Add up to 5.</div>'; return; }
+  el.innerHTML = goals.map((g,i) => `
+    <div class="goal-item">
+      <input type="checkbox" ${g.done ? 'checked' : ''} onchange="toggleGoal(${i})">
+      <div style="flex:1;">
+        <div class="goal-text ${g.done ? 'goal-done' : ''}">${escHtml(g.text)}</div>
+        <div style="margin-top:4px;display:flex;gap:6px;align-items:center;">
+          <span class="badge badge-${g.cat}">${g.cat}</span>
+          ${g.deadline ? `<span class="goal-deadline">by ${escHtml(g.deadline)}</span>` : ''}
+        </div>
+      </div>
+      <button class="btn btn-danger" onclick="deleteGoal(${i})">✕</button>
+    </div>`).join('');
+}
+
+// ===================== MONTHLY VIEW =====================
+function buildMonthlyView() {
+  const mk = monthKey();
+  const now = new Date();
+  const daysInMonth = new Date(now.getFullYear(), now.getMonth()+1, 0).getDate();
+
+  // Count activities
+  let totalActivities = 0;
+  const catCounts = { zoho:0, music:0, fitness:0, other:0 };
+  for(let d=1; d<=daysInMonth; d++) {
+    const dk = `${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
+    const acts = load('activities-' + dk, []);
+    totalActivities += acts.length;
+    acts.forEach(a => { if(catCounts[a.cat] !== undefined) catCounts[a.cat]++; });
+  }
+
+  // Count completed todos
+  const todos = load('todos', []);
+  const doneTodos = todos.filter(t => t.done && t.created && t.created.startsWith(mk)).length;
+
+  // Goals
+  const goals = load('goals-' + mk, []);
+  const doneGoals = goals.filter(g => g.done).length;
+
+  document.getElementById('stat-activities').textContent = totalActivities;
+  document.getElementById('stat-todos').textContent = doneTodos;
+  document.getElementById('stat-goals').textContent = `${doneGoals}/${goals.length}`;
+
+  // Breakdown
+  const bk = document.getElementById('monthly-breakdown');
+  const total = Object.values(catCounts).reduce((a,b)=>a+b,0);
+  if(!total) { bk.innerHTML = '<div class="empty">No activities logged this month.</div>'; }
+  else {
+    bk.innerHTML = Object.entries(catCounts).map(([cat, count]) => {
+      const pct = total ? Math.round(count/total*100) : 0;
+      return `<div style="margin-bottom:10px;">
+        <div style="display:flex;justify-content:space-between;margin-bottom:4px;">
+          <span class="badge badge-${cat}">${cat}</span>
+          <span style="font-family:var(--mono);font-size:12px;color:var(--muted)">${count} · ${pct}%</span>
+        </div>
+        <div style="background:var(--surface2);border-radius:4px;height:6px;">
+          <div style="background:${catColor(cat)};height:6px;border-radius:4px;width:${pct}%;transition:width 0.4s;"></div>
+        </div>
+      </div>`;
+    }).join('');
+  }
+
+  // Goals status
+  const gs = document.getElementById('monthly-goals-status');
+  if(!goals.length) { gs.innerHTML = '<div class="empty">No goals set for this month.</div>'; }
+  else {
+    gs.innerHTML = goals.map(g => `
+      <div class="goal-item">
+        <input type="checkbox" ${g.done ? 'checked' : ''} disabled>
+        <div style="flex:1;">
+          <div class="goal-text ${g.done ? 'goal-done' : ''}">${escHtml(g.text)}</div>
+          <div style="margin-top:4px;"><span class="badge badge-${g.cat}">${g.cat}</span>${g.deadline ? ` <span class="goal-deadline">by ${escHtml(g.deadline)}</span>` : ''}</div>
+        </div>
+        <span style="font-size:12px;color:${g.done ? 'var(--green)' : 'var(--muted)'}">${g.done ? '✓ Done' : 'Pending'}</span>
+      </div>`).join('');
+  }
+}
+
+// ===================== UTILS =====================
+function escHtml(str) {
+  return String(str).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+// ===================== INIT =====================
+renderActivities();
+</script>
+</body>
+</html>
